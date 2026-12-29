@@ -164,7 +164,7 @@ textarea::placeholder{color:#a9909f}
 <div class="tag">HAPPY NEW YEAR</div>
 <h1>Hello, Suhani.<br><span>Welcome to 2027</span></h1>
 <p>May this new year bring you happiness, good health and success in everything you do. May every dream you carry in your heart slowly come true.</p>
-<p style="margin-top:10px">Ahead, you will find some songs, beautiful memories, a special surprise and one last wish.</p>
+<p style="margin-top:10px">Ahead, you will find some songs, beautiful memories, a special surprise and one last wish. Here you also send message by click on chat pop up present below right  there is a dice click again you get some random messages.</p>
 <button class="btn" onclick="go(2)">Listen to the Songs →</button>
 </div></section>
 
@@ -416,21 +416,22 @@ tick();
 .crow{display:flex;gap:8px;padding:10px;background:#202c33}.crow input{flex:1;min-width:0;border:0;border-radius:999px;padding:11px 14px;background:#2a3942;color:#fff;font:16px Poppins,sans-serif}
 .crow button{border:0;border-radius:999px;padding:0 16px;background:#25d366;font-weight:600;cursor:pointer}
 .tap{position:fixed;z-index:19;pointer-events:none;font-size:22px;animation:tapup .9s forwards}@keyframes tapup{to{transform:translateY(-70px);opacity:0}}
+.crow{gap:6px}.crow .ic{padding:0 9px;background:#2a3942;font-size:18px}.msg .wmedia{max-height:220px;margin:4px 0}.msg audio{display:block;width:220px;max-width:100%}
 </style>
 <button class="fab" id="luckBtn" aria-label="Lucky message" onclick="lucky()">🎲</button>
 <button class="fab" id="chatBtn" aria-label="Chat kholo" onclick="openChat()">💬</button>
 <div id="chat" role="dialog" aria-label="Chat">
-<div class="chead"><div>Chat 💝<small>Messages 5 din baad delete ho jaate hain</small></div><button aria-label="Band karo" onclick="closeChat()">✕</button></div>
+<div class="chead"><div>Chat 💝</div><button aria-label="Band karo" onclick="closeChat()">✕</button></div>
 <div id="msgs"></div>
-<form class="crow" onsubmit="sendMsg(event)"><input id="chatInput" maxlength="500" autocomplete="off"><button id="chatSend">Send</button></form>
+<form class="crow" onsubmit="sendMsg(event)"><button type="button" class="ic" aria-label="Photo ya video" onclick="me?chatFile.click():alert('Pehle naam likho')">📎</button><button type="button" class="ic" id="micBtn" aria-label="Voice message" onclick="record()">🎤</button><input type="file" id="chatFile" accept="image/*,video/*" hidden onchange="sendFile()"><input id="chatInput" maxlength="500" autocomplete="off"><button id="chatSend">Send</button></form>
 </div>
 <script>
-const LIFE=5*24*60*60*1000;let me="",uid="",timer=null,lastKey=null;
+let me="",uid="",timer=null,lastKey=null;
 try{me=localStorage.getItem("chatName")||"";uid=localStorage.getItem("chatId")||""}catch(e){}
 if(!uid){uid=Math.random().toString(36).slice(2);try{localStorage.setItem("chatId",uid)}catch(e){}}
 function chatMode(){chatInput.value="";chatInput.placeholder=me?"Message likho...":"Apna naam likho...";chatSend.textContent=me?"Send":"Start";if(!me)msgs.textContent="Hi! Chat start karne ke liye apna naam batao 😊"}
 function openChat(){chat.classList.add("show");lastKey=null;chatMode();clearInterval(timer);if(me)loadChat();timer=setInterval(()=>{if(me)loadChat()},3000);chatInput.focus()}
-function closeChat(){chat.classList.remove("show");clearInterval(timer)}
+function closeChat(){if(rec){cancel=true;rec.stop()}chat.classList.remove("show");clearInterval(timer)}
 async function sendMsg(e){
  e.preventDefault();const t=chatInput.value.trim();if(!t)return;
  if(!me){me=t.slice(0,30);try{localStorage.setItem("chatName",me)}catch(x){}chatMode();lastKey=null;loadChat();return}
@@ -441,16 +442,50 @@ async function sendMsg(e){
 async function loadChat(){
  try{
   const r=await fetch(DB+"/chat.json");if(!r.ok)throw 0;
-  const all=Object.entries(await r.json()||{}),old=Date.now()-LIFE;
-  all.filter(([,m])=>m.at<old).forEach(([id])=>fetch(DB+"/chat/"+id+".json",{method:"DELETE"}).catch(()=>{}));
-  const list=all.filter(([,m])=>m.at>=old).sort((a,b)=>a[1].at-b[1].at);
-  const key=list.map(x=>x[0]).join();if(key===lastKey)return;lastKey=key;
-  msgs.textContent=list.length?"":"Abhi koi message nahi. Pehla \"Hi\" bhejo 👋";
-  list.forEach(([,m])=>{const d=document.createElement("div");d.className="msg"+(m.uid===uid?" me":"");
+  const all=Object.entries(await r.json()||{});
+  const list=all.filter(([id])=>!hidden.includes(id)).sort((a,b)=>a[1].at-b[1].at);
+  const key=list.map(x=>x[0]).join();if(key===lastKey)return;
+  if(lastKey===null||!list.length)msgs.textContent="";lastKey=key;
+  if(!list.length){msgs.textContent="Abhi koi message nahi. Pehla \"Hi\" bhejo 👋";return}
+  const ids=new Set(list.map(x=>x[0]));[...msgs.childNodes].forEach(n=>{if(!n.dataset||!ids.has(n.dataset.id))n.remove()});
+  const have=new Set([...msgs.children].map(n=>n.dataset.id));
+  list.filter(([id])=>!have.has(id)).forEach(([id,m])=>{const d=document.createElement("div");d.className="msg"+(m.uid===uid?" me":"");d.dataset.id=id;
    const n=document.createElement("b"),s=document.createElement("small");n.textContent=m.name;s.textContent=new Date(m.at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
-   d.append(n,document.createTextNode(m.text),s);msgs.appendChild(d)});
+   d.append(n,document.createTextNode(m.text||""),s);if(m.media){const box=document.createElement("div");d.insertBefore(box,s);chatMedia(m.media,box)}msgs.appendChild(d)});
   msgs.scrollTop=msgs.scrollHeight;
  }catch(e){lastKey=null;msgs.textContent="Chat load nahi hui. Internet ya Firebase rules check karo."}}
+const cache={};let rec=null,cancel=false;
+async function chatMedia(id,box){
+ box.textContent="Loading...";
+ try{if(!cache[id]){const r=await fetch(DB+"/media/"+encodeURIComponent(id)+".json");if(!r.ok)throw 0;cache[id]=await r.json()}
+  const src=cache[id];let el;
+  if(/^data:audio\//.test(src)){el=document.createElement("audio");el.controls=true;el.src=src;el.onplay=()=>audio.pause()}else el=mediaEl(src);
+  if(!el)throw 0;box.textContent="";box.appendChild(el);msgs.scrollTop=msgs.scrollHeight}
+ catch(e){box.textContent="File load nahi hui."}}
+async function sendMedia(data){
+ chatSend.disabled=true;chatInput.placeholder="Bhej rahe hain...";
+ try{const id="c"+Date.now()+uid;
+  const u=await fetch(DB+"/media/"+id+".json",{method:"PUT",body:JSON.stringify(data)});if(!u.ok)throw 0;cache[id]=data;
+  const r=await fetch(DB+"/chat.json",{method:"POST",body:JSON.stringify({name:me,uid,media:id,at:{".sv":"timestamp"}})});if(!r.ok)throw 0;await loadChat()}
+ catch(e){alert("File nahi gayi. Internet check karo.")}
+ chatSend.disabled=false;chatInput.placeholder="Message likho..."}
+async function sendFile(){
+ const f=chatFile.files[0];chatFile.value="";if(!f)return;
+ try{if(f.type.startsWith("video/")){if(f.size>5*1024*1024){alert("Video 5 MB se chhoti honi chahiye.");return}await sendMedia(await readURL(f))}
+  else await sendMedia(await shrink(f))}
+ catch(e){alert("Ye file open nahi hui.")}}
+async function record(){
+ if(!me){alert("Pehle naam likho");return}
+ if(rec){rec.stop();return}
+ if(micBtn.disabled)return;micBtn.disabled=true;
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
+  audio.pause();cancel=false;rec=new MediaRecorder(stream);
+  rec.ondataavailable=e=>parts.push(e.data);
+  const stop=setTimeout(()=>rec&&rec.stop(),60000);
+  rec.onstop=async()=>{clearTimeout(stop);stream.getTracks().forEach(t=>t.stop());const type=rec.mimeType;rec=null;micBtn.textContent="🎤";chatInput.placeholder="Message likho...";
+   if(!cancel)sendMedia(await readURL(new Blob(parts,{type})))};
+  rec.start();micBtn.disabled=false;micBtn.textContent="⏹️";chatInput.placeholder="Recording... ⏹️ dabao"}
+ catch(e){rec=null;micBtn.disabled=false;alert("Mic ki permission do, tabhi voice message jayega.")}}
 const LUCK=["2027 mein tumhari ek badi wish poori hogi ✨","Aaj muskurana mat bhoolna 😊","Is saal mehnat ka meetha phal milega 🏆","Koi achhi khabar raaste mein hai 💌","Tum jaisi ho, waisi hi best ho 🌸","Is saal ek yaadgaar safar hoga 🧳"];
 function lucky(){celebrate();alert(LUCK[Math.floor(Math.random()*LUCK.length)])}
 addEventListener("click",e=>{if(e.target.closest("button,input,textarea,#chat,.nav"))return;const s=document.createElement("span");s.className="tap";s.textContent="💖";s.style.left=e.clientX-11+"px";s.style.top=e.clientY-11+"px";document.body.appendChild(s);setTimeout(()=>s.remove(),900)});
@@ -475,4 +510,33 @@ async function sendAnswers(){
  qBtn.disabled=false}
 </script>
 <style>.wish-item p{white-space:pre-line}</style>
+<style>.msg{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#mmenu{display:none;position:absolute;inset:0;background:rgba(0,0,0,.55);flex-direction:column;justify-content:flex-end;padding:10px;gap:6px}
+#mmenu button{border:0;border-radius:12px;padding:14px;background:#233138;color:#e9edef;font:15px Poppins,sans-serif;cursor:pointer}</style>
+<script>
+let hidden=[],hold=null,sx=0,sy=0;
+try{hidden=JSON.parse(localStorage.getItem("chatHidden"))||[]}catch(e){}
+const mmenu=document.createElement("div");mmenu.id="mmenu";chat.appendChild(mmenu);
+mmenu.onclick=e=>{if(e.target===mmenu)closeMenu()};
+function closeMenu(){mmenu.style.display="none"}
+function openMenu(d){
+ const id=d.dataset.id,text=[...d.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("");
+ mmenu.innerHTML="";
+ const add=(label,fn)=>{const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>{closeMenu();fn()};mmenu.appendChild(b)};
+ if(text)add("📋 Copy",()=>navigator.clipboard.writeText(text).catch(()=>alert("Copy nahi hua.")));
+ add("🗑️ Delete for me",()=>{hidden.push(id);try{localStorage.setItem("chatHidden",JSON.stringify(hidden))}catch(e){}lastKey="x";loadChat()});
+ if(d.classList.contains("me"))add("🗑️ Delete for everyone",()=>deleteMsg(id));
+ add("Cancel",()=>{});
+ mmenu.style.display="flex"}
+async function deleteMsg(id){
+ try{const g=await fetch(DB+"/chat/"+id+".json");if(!g.ok)throw 0;const m=await g.json();
+  const r=await fetch(DB+"/chat/"+id+".json",{method:"DELETE"});if(!r.ok)throw 0;
+  if(m&&m.media)await fetch(DB+"/media/"+m.media+".json",{method:"DELETE"});await loadChat()}
+ catch(e){alert("Delete nahi hua. Internet check karo.")}}
+const unhold=()=>clearTimeout(hold);
+msgs.addEventListener("pointerdown",e=>{const d=e.target.closest(".msg");unhold();if(!d)return;sx=e.clientX;sy=e.clientY;hold=setTimeout(()=>openMenu(d),500)});
+msgs.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>10)unhold()});
+["pointerup","pointercancel","scroll"].forEach(n=>msgs.addEventListener(n,unhold));
+msgs.addEventListener("contextmenu",e=>{const d=e.target.closest(".msg");if(d){e.preventDefault();unhold();openMenu(d)}});
+</script>
 </body></html>
