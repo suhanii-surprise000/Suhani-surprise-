@@ -539,4 +539,51 @@ msgs.addEventListener("pointermove",e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)
 ["pointerup","pointercancel","scroll"].forEach(n=>msgs.addEventListener(n,unhold));
 msgs.addEventListener("contextmenu",e=>{const d=e.target.closest(".msg");if(d){e.preventDefault();unhold();openMenu(d)}});
 </script>
+<style>
+#disc{position:relative}
+#disc.loading:after{content:"";position:absolute;inset:-12px;border-radius:50%;border:4px solid rgba(247,223,165,.2);border-top-color:#f7dfa5;animation:spin .8s linear infinite}
+#songStatus{font-size:15px;margin-top:12px}
+@media(prefers-reduced-motion:reduce){#disc.loading:after{animation:spin 2s linear infinite!important}}
+</style>
+<script>
+(()=>{
+ let slow=null;
+ const say=t=>songStatus.textContent=t;
+ function done(text){
+  clearTimeout(slow);slow=null;disc.classList.remove("loading");say(text);
+  playBtn.textContent=audio.paused?"▶ Play":"❚❚ Pause";
+ }
+ function busy(){
+  disc.classList.add("loading");playBtn.textContent="⏳ Loading...";
+  say("Song is loading... please wait ♥");
+  if(!slow)slow=setTimeout(()=>say("Internet is slow, song is still loading... ♥"),8000);
+ }
+ function failed(e){
+  if(e&&e.name==="AbortError")return;
+  const c=audio.error&&audio.error.code;
+  done(c===2?"Stopped due to internet. Tap Play again ♥":
+       c?"Song could not play. Tap Play again ♥":"Tap Play again ♥");
+ }
+ function start(){
+  if(audio.error)audio.load();
+  busy();
+  audio.play().catch(failed);
+ }
+ window.togglePlay=()=>{audio.paused||audio.error?start():audio.pause()};
+ window.selectSong=(i,play)=>{
+  songTitle.textContent=SONGS[i].t;songArtist.textContent=SONGS[i].a;
+  [...songList.children].forEach((e,j)=>e.classList.toggle("active",j===i));
+  done("Your songs are here, tap Play ♥");
+  audio.src=SONGS[i].s;
+  if(play)start();
+ };
+ audio.onerror=()=>{disc.classList.remove("spin");failed()};
+ audio.addEventListener("waiting",()=>{if(!audio.paused)busy()});
+ audio.addEventListener("playing",()=>done("♪ Song is playing"));
+ audio.addEventListener("pause",()=>{if(!audio.error)done("Tap Play ♥")});
+ audio.addEventListener("canplay",()=>{if(audio.paused)done("Song is ready, tap Play ♥")});
+ audio.preload="auto";
+ selectSong(0,false);
+})();
+</script>
 </body></html>
