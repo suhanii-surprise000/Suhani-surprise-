@@ -2,6 +2,9 @@
 <html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="format-detection" content="telephone=no,email=no,address=no,url=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Happy New Year 2027, Suhani</title>
 <meta name="description" content="A little New Year surprise, made just for you ♥">
 <meta property="og:title" content="A New Year surprise for you ♥">
@@ -294,7 +297,7 @@ function go(n){
 function move(d){go(d>0&&cur===pages.length-1?0:cur+d)}updateNav();
 
 let tx=null,ty=null;
-addEventListener("touchstart",e=>{if(e.target.closest("textarea,input,select,.nav,.modal,#giftBox,#env,#chat,.fab"))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
+addEventListener("touchstart",e=>{if(e.target.closest("textarea,input,select,.nav,.modal,#giftBox,#env,#chat,.fab,#scratch"))return;tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 addEventListener("touchend",e=>{if(tx===null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.4)move(dx<0?1:-1);tx=ty=null},{passive:true});
 
 function burst(n){
@@ -378,11 +381,12 @@ async function saveWish(){
    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
    const u=await fetch(DB+"/media/"+id+".json",{method:"PUT",body:JSON.stringify(picked)});
    if(!u.ok)throw 0;extra.media=id}
-  const r=await fetch(DB+"/wishes.json",{method:"POST",headers:{"Content-Type":"application/json"},signal:AbortSignal.timeout?AbortSignal.timeout(12000):undefined,body:JSON.stringify({text,createdAt:Date.now(),...extra})});
+  const to=(typeof AbortSignal!=="undefined"&&AbortSignal.timeout)?AbortSignal.timeout(12000):undefined;
+  const r=await fetch(DB+"/wishes.json",{method:"POST",headers:{"Content-Type":"application/json"},signal:to,body:JSON.stringify({text,createdAt:Date.now(),...extra})});
   if(!r.ok)throw 0;
   wishStatus.textContent="Your wish has been saved ♥";
   wishInput.value="";wishCount.textContent="0 / 300";clearMedia();celebrate();loadWishes();
- }catch(e){wishStatus.textContent="Could not save. Please try again."}
+ }catch(e){wishStatus.textContent="Could not save. Open in browser (Chrome/Safari) and try again."}
  saveBtn.disabled=false;saveBtn.textContent="Save My Wish ♥";
 }
 let picked=null;
@@ -399,7 +403,9 @@ async function shrink(f){
  return c.toDataURL("image/jpeg",.75)}
 function clearMedia(){picked=null;mediaInput.value="";preview.innerHTML=""}
 async function pickMedia(){
- const f=mediaInput.files[0];if(!f)return;preview.textContent="Loading...";saveBtn.disabled=true;
+ const f=mediaInput.files[0];if(!f)return;
+ if(!window.FileReader){alert("File upload is not supported here. Open in browser (Chrome/Safari).");return}
+ preview.textContent="Loading...";saveBtn.disabled=true;
  try{
   if(f.type.startsWith("video/")){if(f.size>5*1024*1024)throw "The video must be smaller than 5 MB.";picked=await readURL(f)}
   else picked=await shrink(f);
@@ -485,8 +491,8 @@ async function sendMsg(e){
  e.preventDefault();const t=chatInput.value.trim();if(!t)return;
  if(!me){me=t.slice(0,30);try{localStorage.setItem("chatName",me)}catch(x){}chatMode();lastKey=null;loadChat();return}
  chatSend.disabled=true;
- try{const r=await fetch(DB+"/chat.json",{method:"POST",body:JSON.stringify({name:me,uid,text:t,at:{".sv":"timestamp"}})});if(!r.ok)throw 0;chatInput.value="";await loadChat()}
- catch(x){alert("Message not sent. Check your internet or Firebase rules.")}
+ try{const r=await fetch(DB+"/chat.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,uid,text:t,at:{".sv":"timestamp"}})});if(!r.ok)throw 0;chatInput.value="";await loadChat()}
+ catch(x){alert("Message not sent. Open in browser (Chrome/Safari) and try again.")}
  chatSend.disabled=false}
 async function loadChat(){
  try{
@@ -515,18 +521,24 @@ async function sendMedia(data){
  chatSend.disabled=true;chatInput.placeholder="Sending...";
  try{const id="c"+Date.now()+uid;
   const u=await fetch(DB+"/media/"+id+".json",{method:"PUT",body:JSON.stringify(data)});if(!u.ok)throw 0;cache[id]=data;
-  const r=await fetch(DB+"/chat.json",{method:"POST",body:JSON.stringify({name:me,uid,media:id,at:{".sv":"timestamp"}})});if(!r.ok)throw 0;await loadChat()}
- catch(e){alert("File not sent. Check your internet.")}
+  const r=await fetch(DB+"/chat.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:me,uid,media:id,at:{".sv":"timestamp"}})});if(!r.ok)throw 0;await loadChat()}
+ catch(e){alert("File not sent. Open in browser (Chrome/Safari) and try again.")}
  chatSend.disabled=false;chatInput.placeholder="Type a message..."}
 async function sendFile(){
  const f=chatFile.files[0];chatFile.value="";if(!f)return;
+ if(!window.FileReader){alert("File upload is not supported here. Open in browser (Chrome/Safari).");return}
  try{if(f.type.startsWith("video/")){if(f.size>5*1024*1024){alert("The video must be smaller than 5 MB.");return}await sendMedia(await readURL(f))}
   else await sendMedia(await shrink(f))}
  catch(e){alert("This file could not be opened.")}}
 async function record(){
  if(!me){alert("Please enter your name first");return}
  if(rec){rec.stop();return}
- if(micBtn.disabled)return;micBtn.disabled=true;
+ if(micBtn.disabled)return;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){
+   alert("Voice recording is not available in this browser. Open the link in Chrome/Safari to record.");
+   return;
+ }
+ micBtn.disabled=true;
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];
   audio.pause();cancel=false;rec=new MediaRecorder(stream);
   rec.ondataavailable=e=>parts.push(e.data);
@@ -553,9 +565,9 @@ async function sendAnswers(){
  const a=f.map((x,i)=>x.value.trim()?QS[i][0]+"\n→ "+x.value.trim():"").filter(Boolean);
  if(!a.length){qStatus.textContent="Please answer at least one question.";return}
  qBtn.disabled=true;
- try{const r=await fetch(DB+"/wishes.json",{method:"POST",body:JSON.stringify({text:"📝 Answers\n"+a.join("\n\n"),createdAt:Date.now()})});if(!r.ok)throw 0;
+ try{const r=await fetch(DB+"/wishes.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:"📝 Answers\n"+a.join("\n\n"),createdAt:Date.now()})});if(!r.ok)throw 0;
   f.forEach(x=>x.value="");qStatus.textContent="Your answers are saved ♥";celebrate();loadWishes()}
- catch(e){qStatus.textContent="Could not save. Please try again."}
+ catch(e){qStatus.textContent="Could not save. Open in browser and try again."}
  qBtn.disabled=false}
 </script>
 <style>.wish-item p{white-space:pre-line}</style>
@@ -678,7 +690,7 @@ document.querySelectorAll(".photo").forEach((p,i)=>{const b=el("button","like",l
 const drawRec=()=>{const r=get("records",[]);records.textContent="";
  if(!r.length)records.appendChild(el("p","","No records yet. Play a game!"));
  r.forEach(x=>records.appendChild(el("div","task",x)))};
-window.addRec=t=>{if(!location.search.includes("preview"))fetch(DB+"/games.json",{method:"POST",body:JSON.stringify({text:t,at:{".sv":"timestamp"}})}).catch(()=>{});set("records",[t+" • "+new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}),...get("records",[])].slice(0,10));drawRec()};
+window.addRec=t=>{if(!location.search.includes("preview"))fetch(DB+"/games.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t,at:{".sv":"timestamp"}})}).catch(()=>{});set("records",[t+" • "+new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}),...get("records",[])].slice(0,10));drawRec()};
 drawRec();
 addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
 let pts,left,clock;
@@ -730,8 +742,9 @@ taskPhoto.onchange=()=>photoName.textContent=taskPhoto.files[0]?"✅ Photo selec
 addTask.onsubmit=async e=>{e.preventDefault();const t=newTask.value.trim(),file=taskPhoto.files[0];if(!t&&!file)return alert("Write a task or choose a photo.");
  addBtn.disabled=true;
  try{const item={x:(t||"Photo")+" • "+new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})};
-  if(file)item.p=await shrink(file);
-  localStorage.setItem("written",JSON.stringify([item,...get("written",[])]));if(!location.search.includes("preview"))fetch(DB+"/tasks.json",{method:"POST",body:JSON.stringify({...item,at:Date.now()})}).catch(()=>{});
+  if(file){if(!window.FileReader){alert("Photo upload is not supported here. Open in browser (Chrome/Safari).");addBtn.disabled=false;return}item.p=await shrink(file)}
+  try{localStorage.setItem("written",JSON.stringify([item,...get("written",[])]))}catch(e){alert("Storage is full. Delete old tasks first.");addBtn.disabled=false;return}
+  if(!location.search.includes("preview"))fetch(DB+"/tasks.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...item,at:Date.now()})}).catch(()=>{});
   if(t)list.push({t,d:false});addTask.reset();photoName.textContent="📷 Add photo (optional)";drawWritten();draw()}
  catch(x){alert("Could not save. Choose another photo or delete old tasks.")}
  addBtn.disabled=false};
@@ -786,9 +799,20 @@ secret.textContent=pick(["A lovely surprise awaits you in 2027 🎁","Your hard 
 g.fillStyle="#b9975b";g.fillRect(0,0,300,130);g.fillStyle="#2a0f22";g.font="600 18px sans-serif";g.textAlign="center";g.fillText("Scratch here ✨",150,70);
 const open=()=>{if(done)return;done=true;g.clearRect(0,0,300,130);scratch.style.pointerEvents="none";burst(40)};
 function rub(e){if(!down||done)return;const r=scratch.getBoundingClientRect();g.globalCompositeOperation="destination-out";g.beginPath();g.arc((e.clientX-r.left)*300/r.width,(e.clientY-r.top)*130/r.height,18,0,7);g.fill();g.globalCompositeOperation="source-over"}
-scratch.onpointerdown=e=>{down=true;rub(e)};scratch.onpointermove=rub;
-addEventListener("pointerup",()=>{if(!down)return;down=false;const d=g.getImageData(0,0,300,130).data;let n=0;for(let i=3;i<d.length;i+=4)if(!d[i])n++;if(n>39000*.45)open()});
-scratch.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
+function checkScratch(){
+  if(!down)return;
+  down=false;
+  const d=g.getImageData(0,0,300,130).data;
+  let n=0;
+  for(let i=3;i<d.length;i+=4) if(!d[i]) n++;
+  if(n>39000*.45) open();
+}
+scratch.addEventListener("pointerdown",e=>{down=true;rub(e)},{passive:true});
+scratch.addEventListener("pointermove",e=>{if(!down)return;rub(e)},{passive:true});
+addEventListener("pointerup",checkScratch,{passive:true});
+scratch.addEventListener("touchstart",e=>{down=true;const t=e.touches[0];rub({clientX:t.clientX,clientY:t.clientY});e.preventDefault();e.stopPropagation()},{passive:false});
+scratch.addEventListener("touchmove",e=>{if(!down)return;const t=e.touches[0];rub({clientX:t.clientX,clientY:t.clientY});e.preventDefault()},{passive:false});
+addEventListener("touchend",checkScratch,{passive:true});
 reveal.onclick=open;
 
 const F=["Good luck 🍀","Lots of happiness 😊","Success 🏆","A new friendship 🤝","A travel plan ✈️","Sweet surprise 🍫"];let deg=0;
@@ -860,10 +884,16 @@ watch(popMsg,{childList:true},()=>true,2);
 .zone:after{animation-duration:6s}
 </style>
 <style>#sky{opacity:.8}.confetti{animation-duration:1.5s!important;opacity:.8}</style>
+
+<!-- Tic Tac Toe — line style board -->
 <style>
-#ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:260px;margin:10px auto 0}
-#ttt button,#rps button{border-radius:14px;border:1px solid #d9a54c;background:#5b1540;cursor:pointer;font-size:34px}
-#ttt button{aspect-ratio:1}#rps{display:flex;justify-content:center;gap:12px;margin-top:10px}#rps button{width:76px;height:76px}#rps button:active{transform:scale(.9)}
+#ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;max-width:280px;margin:10px auto 0;background:#d9a54c;border-radius:12px;overflow:hidden;box-shadow:0 0 22px rgba(217,165,76,.35)}
+#ttt button{aspect-ratio:1;border:0;border-radius:0;background:#2a1030;color:#f7dfa5;cursor:pointer;font-size:34px;line-height:1;transition:background .2s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#ttt button:active{background:#3a1440}
+#ttt button:not(:empty){background:#3a1440}
+#rps{display:flex;justify-content:center;gap:12px;margin-top:10px}
+#rps button{border-radius:14px;border:1px solid #d9a54c;background:#5b1540;cursor:pointer;font-size:34px;width:76px;height:76px}
+#rps button:active{transform:scale(.9)}
 </style>
 <script>
 (()=>{
@@ -933,7 +963,7 @@ wish.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
 #locked{display:none;position:fixed;inset:0;height:100vh;height:100dvh;z-index:50;place-items:center;padding:30px;text-align:center;background:#140a22;color:#f7dfa5;font-size:20px}</style>
 <script>
 (()=>{
-env.addEventListener("click",()=>{if(!location.search.includes("preview"))fetch(DB+"/visits.json",{method:"POST",body:JSON.stringify({at:{".sv":"timestamp"}})}).catch(()=>{})},{once:true});
+env.addEventListener("click",()=>{if(!location.search.includes("preview"))fetch(DB+"/visits.json",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({at:{".sv":"timestamp"}})}).catch(()=>{})},{once:true});
 const h=document.querySelector(".page h1"),note=document.querySelectorAll(".page")[1].querySelector("p"),H=h.innerHTML,N=note.textContent,L=[...LUCK];let fired=Date.now();
 async function sync(){try{const r=await fetch(DB+"/control.json");if(!r.ok)return;const c=await r.json()||{};
  banner.textContent=c.banner||"";banner.style.display=c.banner?"block":"none";
@@ -1082,4 +1112,21 @@ body{overscroll-behavior-x:none}
   .page{padding-top:calc(80px + env(safe-area-inset-top,0px));padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 }
 </style>
+
+<!-- Instagram in-app browser hint -->
+<style>
+#igHint{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:60;background:#2a0f22;color:#f7dfa5;padding:10px 16px;border-radius:999px;font:600 12px Poppins,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.5);text-align:center;max-width:92vw;padding-top:calc(10px + env(safe-area-inset-top,0px));animation:igIn .4s ease-out}
+@keyframes igIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}}
+</style>
+<script>
+(function(){
+  const ua = navigator.userAgent || "";
+  if(!/Instagram|FBAN|FBAV|FB_IAB/i.test(ua)) return;
+  const b = document.createElement("div");
+  b.id = "igHint";
+  b.textContent = "Better experience ke liye ⋯ → Open in browser 🌐";
+  document.body.appendChild(b);
+  setTimeout(()=>{b.style.transition="opacity .4s";b.style.opacity="0";setTimeout(()=>b.remove(),400)},7000);
+})();
+</script>
 </body></html>
