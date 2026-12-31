@@ -648,19 +648,20 @@ msgs.addEventListener("contextmenu",e=>{const d=e.target.closest(".msg");if(d){e
 })();
 </script>
 <style>
-.page{padding-top:calc(108px + env(safe-area-inset-top,0px));padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+.page{padding-top:calc(108px + env(safe-area-inset-top,0px));padding-bottom:calc(240px + env(safe-area-inset-bottom,0px))}
 .stories{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:10px;overflow-x:auto;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:rgba(14,8,24,.92);scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .story{flex:0 0 58px;background:none;border:0;color:#f6e9ef;font-size:10px;cursor:pointer}.story:first-child{margin-left:auto}.story:last-child{margin-right:auto}
 .story i{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 3px;border-radius:50%;font:24px/1 sans-serif;border:3px solid transparent;background:linear-gradient(#1d0b24,#1d0b24) padding-box,conic-gradient(#f7dfa5,#ff4f93,#9b5fc7,#f7dfa5) border-box}
 .story.seen i{background:#1d0b24;border-color:#6b5870}.story.on{color:#f7dfa5;font-weight:600}.story.on i{transform:scale(1.08)}
 .card{padding:30px clamp(16px,5vw,28px)}
-.fab{width:48px;height:48px;font-size:21px;bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.fab{width:48px;height:48px;font-size:21px;bottom:calc(106px + env(safe-area-inset-bottom,0px))}
 .like{display:block;margin:4px auto 0;background:none;border:0;font-size:24px;cursor:pointer;min-width:44px}
 .sub{font-size:24px;margin-top:28px}
 #arena{position:relative;height:250px;margin-top:8px;border:1px dashed #d9a54c;border-radius:18px;overflow:hidden;display:grid;place-items:center}
 #heartT{position:absolute;width:56px;height:56px;border:0;background:none;font-size:38px;cursor:pointer;touch-action:manipulation}
-#mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:10px auto 0}
-#mem button{aspect-ratio:1;border-radius:14px;border:1px solid #d9a54c;background:#5b1540;color:#f7dfa5;font-size:clamp(22px,7vw,32px);cursor:pointer}
+/* Memory Match (Pairs) — guaranteed square cells */
+#mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:340px;margin:10px auto 0;align-items:start}
+#mem button{display:flex;align-items:center;justify-content:center;width:100%;height:auto;min-height:64px;aspect-ratio:1/1;padding:0;line-height:1;border-radius:14px;border:1px solid #d9a54c;background:#5b1540;color:#f7dfa5;font-size:clamp(22px,7vw,32px);cursor:pointer}
 #mem button.open{background:#f8eedf}
 .task{display:flex;gap:12px;align-items:center;text-align:left;padding:13px;margin-top:10px;border:1px solid rgba(230,195,120,.35);border-radius:14px;cursor:pointer}
 .task input{width:22px;height:22px;flex:none;accent-color:#d9a54c}.task input:checked+span{text-decoration:line-through;opacity:.6}
@@ -761,7 +762,7 @@ draw();
 .btn{position:relative;transition:transform .15s}.btn:active{transform:scale(.93)}
 .story.on i{animation:beat 1.3s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.14)}}
 .photo{transition:transform .25s}.photo:hover{transform:rotate(0) scale(1.04)}
-#scratchBox{position:relative;width:min(300px,100%);aspect-ratio:30/13;margin:0 auto;border-radius:16px;overflow:hidden;background:#f8eedf;display:grid;place-items:center}
+#scratchBox{position:relative;width:min(300px,100%);min-height:130px;aspect-ratio:30/13;margin:0 auto;border-radius:16px;overflow:hidden;background:#f8eedf;display:grid;place-items:center}
 #secret{color:#5b1540;padding:12px}#scratch{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer}
 #pointer{color:#f7dfa5;font-size:24px}
 #wheel{width:200px;height:200px;margin:0 auto;border-radius:50%;border:6px solid #f7dfa5;background:conic-gradient(#d93d85 0 60deg,#8b4fc4 0 120deg,#d9a54c 0 180deg,#3f6fc4 0 240deg,#2f9e7a 0 300deg,#c4525f 0);transition:transform 3s cubic-bezier(.15,.8,.2,1)}
@@ -885,12 +886,12 @@ watch(popMsg,{childList:true},()=>true,2);
 </style>
 <style>#sky{opacity:.8}.confetti{animation-duration:1.5s!important;opacity:.8}</style>
 
-<!-- Tic Tac Toe — line style board -->
+<!-- FIX: Tic Tac Toe board visible in all browsers/WebViews (min-height + width + aspect-ratio fallback) -->
 <style>
-#ttt{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;max-width:280px;margin:10px auto 0;background:#d9a54c;border-radius:12px;overflow:hidden;box-shadow:0 0 22px rgba(217,165,76,.35)}
-#ttt button{aspect-ratio:1;border:0;border-radius:0;background:#2a1030;color:#f7dfa5;cursor:pointer;font-size:34px;line-height:1;transition:background .2s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#ttt{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;width:100%;max-width:280px;margin:12px auto 0;background:#d9a54c;border-radius:14px;overflow:hidden;box-shadow:0 0 22px rgba(217,165,76,.35);align-items:start}
+#ttt button{display:flex;align-items:center;justify-content:center;width:100%;height:auto;min-height:76px;aspect-ratio:1/1;padding:0;margin:0;border:0;border-radius:0;background:#1f0d26;color:#f7dfa5;cursor:pointer;font-size:34px;line-height:1;transition:background .2s;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 #ttt button:active{background:#3a1440}
-#ttt button:not(:empty){background:#3a1440}
+#ttt button:not(:empty){background:#32133b}
 #rps{display:flex;justify-content:center;gap:12px;margin-top:10px}
 #rps button{border-radius:14px;border:1px solid #d9a54c;background:#5b1540;cursor:pointer;font-size:34px;width:76px;height:76px}
 #rps button:active{transform:scale(.9)}
@@ -934,8 +935,16 @@ simStart.onclick=()=>{T.forEach(clearTimeout);T=[];pads.forEach(p=>p.classList.r
 hud();
 })();
 </script>
-<style>#sim{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:240px;margin:10px auto 0}
-#sim button{aspect-ratio:1;border:0;border-radius:18px;opacity:.45;cursor:pointer;transition:.15s}#sim button.lit{opacity:1;transform:scale(1.07);box-shadow:0 0 25px #fff}</style>
+<!-- FIX: Color Memory square pads guaranteed across WebViews -->
+<style>
+#sim{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:290px;margin:12px auto 0;align-items:start}
+#sim button{display:flex;align-items:center;justify-content:center;width:100%;height:auto;min-height:105px;aspect-ratio:1/1;padding:0;border:0;border-radius:28px;opacity:.55;cursor:pointer;transition:.15s;font-size:38px;line-height:1}
+#sim button:first-child{border-top-left-radius:90px}
+#sim button:nth-child(2){border-top-right-radius:90px}
+#sim button:nth-child(3){border-bottom-left-radius:90px}
+#sim button:nth-child(4){border-bottom-right-radius:90px}
+#sim button.lit{opacity:1;transform:scale(1.07);box-shadow:0 0 25px #fff}
+</style>
 <div id="wish" role="dialog" aria-label="Happy New Year wish"><div id="wishText"></div><p>Suhani, may 2027 bring you happiness, good health and success. ✨</p><button class="btn" type="button" id="wishClose">Close</button></div>
 <style>
 #wish{display:none;position:fixed;inset:0;height:100vh;height:100dvh;z-index:23;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:rgba(12,4,20,.94)}
@@ -957,7 +966,6 @@ wishClose.onclick=()=>wish.classList.remove("show");
 wish.addEventListener("touchstart",e=>e.stopPropagation(),{passive:true});
 })();
 </script>
-<style>#sim{max-width:290px;gap:14px}#sim button{font-size:38px;opacity:.55}#sim button:first-child{border-top-left-radius:100px}#sim button:nth-child(2){border-top-right-radius:100px}#sim button:nth-child(3){border-bottom-left-radius:100px}#sim button:nth-child(4){border-bottom-right-radius:100px}</style>
 <div id="banner"></div><div id="locked">This surprise is taking a short break. Please come back soon 💝</div>
 <style>#banner{display:none;position:fixed;top:0;left:0;right:0;z-index:35;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;background:#f7dfa5;color:#2a0f22;text-align:center;font-weight:600}
 #locked{display:none;position:fixed;inset:0;height:100vh;height:100dvh;z-index:50;place-items:center;padding:30px;text-align:center;background:#140a22;color:#f7dfa5;font-size:20px}</style>
@@ -1056,30 +1064,19 @@ h1,h2{animation:headIn .6s cubic-bezier(.2,.8,.3,1) backwards}@keyframes headIn{
 }
 </style>
 
-<!-- ============================================================= -->
-<!-- DEVICE COMPATIBILITY LAYER — works on iOS, Android, tablet,  -->
-<!-- small phones, landscape, desktop. Keeps visual look same.     -->
-<!-- ============================================================= -->
+<!-- DEVICE & INSTAGRAM COMPATIBILITY LAYER -->
 <style>
-/* text scaling / tap highlight / touch behaviour */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{-webkit-tap-highlight-color:transparent}
 button,[role="button"],.btn,.nav-btn,.song,.photo,.flip,#giftBox,.story,.task,.delete-btn,.crow button,.crow .ic,#wheel span,#balloons button,#mem button,#ttt button,#sim button,#heartT,#scratch,.chead button,.like,#play,#again,#spin,#fire,#reveal,#addBtn,#qBtn,#simStart,#tttNew,#wishClose,#closeModal{
   touch-action:manipulation;
 }
-/* prevent accidental text selection on tap (games & controls) */
 button,.btn,.nav-btn,.song,.photo,.flip,#giftBox,.story,.task,.delete-btn,.crow button,#mem button,#ttt button,#sim button,#balloons button,#heartT,.msg,#wheel span,.like{
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 input,textarea,select{-webkit-user-select:text;user-select:text}
-
-/* momentum scroll on iOS */
 #msgs,.stories{-webkit-overflow-scrolling:touch}
-
-/* avoid sideways bounce */
 body{overscroll-behavior-x:none}
-
-/* On touch devices, don't let :hover stick after a tap */
 @media (hover:none){
   .btn:hover{transform:none}
   .photo:hover{transform:rotate(-2.5deg)}
@@ -1090,26 +1087,23 @@ body{overscroll-behavior-x:none}
   .flip:hover{transform:none}
   .delete-btn:hover{background:rgba(255,255,255,.14)}
 }
-
-/* very small phones: keep countdown readable */
 @media (max-width:360px){
   #midnight{gap:4px}
   #midnight span{padding:8px 2px;font-size:10px}
   #midnight b{font-size:clamp(20px,7vw,28px)}
   .card{padding:26px 16px}
   #count{width:96px;height:96px;font-size:52px}
+  #ttt button{min-height:68px;font-size:28px}
+  #sim button{min-height:92px;font-size:32px}
+  #mem button{min-height:56px}
 }
-
-/* short screens (landscape phones): give content room */
 @media (max-height:520px){
-  .page{padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+  .page{padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
   .card{padding:22px clamp(14px,4vw,22px)}
   #chat{height:min(480px,88dvh)}
 }
-
-/* tablet / desktop: a little more breathing room */
 @media (min-width:900px){
-  .page{padding-top:calc(80px + env(safe-area-inset-top,0px));padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+  .page{padding-top:calc(80px + env(safe-area-inset-top,0px));padding-bottom:calc(220px + env(safe-area-inset-bottom,0px))}
 }
 </style>
 
