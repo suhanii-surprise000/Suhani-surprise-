@@ -642,8 +642,8 @@ msgs.addEventListener("contextmenu",e=>{const d=e.target.closest(".msg");if(d){e
 </style>
 <script>
 (()=>{
-const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
-const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+window.get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+window.set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
 
 NAMES.push("Games","Tasks");
@@ -715,7 +715,7 @@ addTask.onsubmit=async e=>{e.preventDefault();const t=newTask.value.trim(),file=
  addBtn.disabled=true;
  try{const item={x:(t||"Photo")+" • "+new Date().toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"})};
   if(file)item.p=await shrink(file);
-  localStorage.setItem("written",JSON.stringify([item,...get("written",[])]));
+  localStorage.setItem("written",JSON.stringify([item,...get("written",[])]));if(!location.search.includes("preview"))fetch(DB+"/tasks.json",{method:"POST",body:JSON.stringify({...item,at:Date.now()})}).catch(()=>{});
   if(t)list.push({t,d:false});addTask.reset();photoName.textContent="📷 Add photo (optional)";drawWritten();draw()}
  catch(x){alert("Could not save. Choose another photo or delete old tasks.")}
  addBtn.disabled=false};
