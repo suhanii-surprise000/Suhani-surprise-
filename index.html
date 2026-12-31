@@ -519,7 +519,7 @@ async function record(){
    if(!cancel)sendMedia(await readURL(new Blob(parts,{type})))};
   rec.start();micBtn.disabled=false;micBtn.textContent="⏹️";chatInput.placeholder="Recording... tap ⏹️ to send"}
  catch(e){rec=null;micBtn.disabled=false;alert("Allow microphone access to send a voice message.")}}
-const LUCK=["2027 mein tumhari ek badi wish poori hogi ✨","Aaj muskurana mat bhoolna 😁","Tumhari muskurahat hi is saal ki sabse achhi shuruaat hai 🌌","Tum jaisi ho, waisi hi best ho 🌸","Is saal ek yaadgaar safar hoga 😆"];
+const LUCK=["2027 mein tumhari ek badi wish poori hogi ✨","Don't forget to smile😁","Tum jaise ho, waisi hi best ho","Tum jaisi ho, waisi hi best ho 🌸","Is saal ek yaadgaar safar hoga 😆"];
 function lucky(){celebrate();alert(LUCK[Math.floor(Math.random()*LUCK.length)])}
 addEventListener("click",e=>{if(e.target.closest("button,input,textarea,#chat,.nav"))return;const s=document.createElement("span");s.className="tap";s.textContent="💖";s.style.left=e.clientX-11+"px";s.style.top=e.clientY-11+"px";document.body.appendChild(s);setTimeout(()=>s.remove(),900)});
 </script>
